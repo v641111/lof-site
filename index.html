@@ -26,9 +26,36 @@ a{color:inherit;text-decoration:none}.mono{font-family:'Space Mono','Courier New
 .mbtn{display:none;background:none;border:none;color:var(--t);font-size:22px;cursor:pointer}
 .mmenu{display:none;background:var(--bg2);border-top:1px solid var(--bdr);padding:12px 20px}.mmenu a{display:block;padding:10px 0;color:var(--tm);font-size:14px}
 
-.page-hd{padding:36px 20px 24px;max-width:1280px;margin:0 auto}
-.page-title{font-size:26px;font-weight:700;margin-bottom:4px}
-.page-sub{color:var(--td);font-size:13px}
+.page-hd{padding:34px 20px 22px;max-width:1280px;margin:0 auto;position:relative}
+.page-hd::after{content:"";position:absolute;left:0;top:-30px;width:380px;height:190px;
+ background:radial-gradient(ellipse,rgba(0,220,130,.07),transparent 68%);pointer-events:none}
+.page-title{position:relative;z-index:1;font-size:clamp(26px,3.6vw,38px);font-weight:700;
+ letter-spacing:-.025em;line-height:1.12;margin-bottom:10px}
+.page-title em{font-style:normal;background:linear-gradient(135deg,#f1f5f9 20%,#7c8798);
+ -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.page-title b{font-weight:700;background:linear-gradient(135deg,var(--g),#39b98a);
+ -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.page-sub{position:relative;z-index:1;color:var(--tm);font-size:13.5px;line-height:1.75;max-width:720px}
+
+.statbar{display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);
+ border:1px solid var(--bdr);border-radius:12px;overflow:hidden;margin-bottom:16px}
+.statbar .st{padding:14px 16px;border-left:1px solid var(--bdr);transition:background .25s}
+.statbar .st:first-child{border-left:none}
+.statbar .st:hover{background:rgba(255,255,255,.018)}
+.statbar .l{font-size:10px;color:var(--td);text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+.statbar .v{font-size:19px;font-weight:700;font-family:var(--mono,'Space Mono',monospace);
+ margin-top:6px;color:var(--tb);letter-spacing:-.02em}
+.lin{background:var(--card);border:1px solid var(--bdr);border-radius:8px;padding:7px 13px;
+ color:var(--t);font-size:12.5px;font-family:inherit;outline:none;width:220px;transition:border-color .2s}
+.lin:focus{border-color:var(--g)}
+.lin::placeholder{color:var(--td)}
+.lchk{display:inline-flex;align-items:center;gap:6px;color:var(--tm);font-size:12.5px;cursor:pointer;user-select:none}
+.lchk input{width:14px;height:14px;accent-color:var(--g);cursor:pointer}
+.sbar-meta .stale{color:var(--amb)}
+@media(max-width:860px){.statbar{grid-template-columns:repeat(2,1fr)}
+ .statbar .st:nth-child(odd){border-left:none}
+ .statbar .st:nth-child(-n+4){border-bottom:1px solid var(--bdr)}
+ .lin{width:100%}}
 
 .sbar{background:var(--card);border:1px solid var(--bdr);border-radius:12px;padding:14px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .mkt-dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0}
@@ -149,32 +176,37 @@ footer{border-top:1px solid var(--bdr);padding:30px 20px 22px;background:var(--b
   .page-title{font-size:22px}
 }
 @media(max-width:500px){.ctrl-row{gap:6px}}
+
+.ndrop{position:relative;display:inline-block}
+.ndrop .ndt{color:#94a3b8;font-size:13px;font-weight:500;cursor:default;white-space:nowrap;transition:color .2s}
+.ndrop .ndt i{font-style:normal;font-size:9px;margin-left:4px;opacity:.75}
+.ndrop:hover .ndt,.ndrop:focus-within .ndt{color:#00dc82}
+.ndrop::after{content:"";position:absolute;top:100%;left:0;right:0;height:12px}
+.ndm{position:absolute;top:calc(100% + 11px);left:50%;transform:translateX(-50%) translateY(-5px);
+min-width:178px;background:#0d1117;border:1px solid #1e2636;border-radius:11px;padding:6px;
+box-shadow:0 14px 38px rgba(0,0,0,.55);opacity:0;visibility:hidden;
+transition:opacity .16s,transform .16s,visibility .16s;z-index:200}
+.ndrop:hover .ndm,.ndrop:focus-within .ndm{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0)}
+.ndm a{display:block;padding:9px 13px;border-radius:8px;font-size:13px;color:#94a3b8;
+white-space:nowrap;text-decoration:none;transition:background .15s,color .15s}
+.ndm a:hover{background:rgba(0,220,130,.1);color:#00dc82}
+.ndm a.ndcur{color:#00dc82;font-weight:700;background:rgba(0,220,130,.07)}
+.mmenu .ndgrp{display:block;padding:10px 0 4px;font-size:10px;letter-spacing:.09em;
+text-transform:uppercase;color:#64748b}
+@media(max-width:768px){.ndrop{display:none!important}}
 </style></head><body>
 
 <nav class="nav"><div class="nav-in">
   <a href="https://zxcapitalgroup.com/" class="logo"><span class="logo-i">ZX</span>ZX Capital</a>
-  <div class="nlinks">
-    <a href="https://zxcapitalgroup.com/etf/">ETF</a>
-    <a href="https://zxcapitalgroup.com/stock/">Stocks</a>
-    <a href="https://zxcapitalgroup.com/crypto/">Crypto</a>
-    <a href="https://zxcapitalgroup.com/defi/">DeFi</a>
-    <a href="https://zxcapitalgroup.com/calculator/">Tools</a>
-    <span class="cur">LOF套利</span>
-  </div>
+  <div class="nlinks"><a href="https://zxcapitalgroup.com/etf/">ETF</a><a href="https://zxcapitalgroup.com/stock/">Stocks</a><a href="https://zxcapitalgroup.com/crypto/">Crypto</a><span class="ndrop" tabindex="0"><span class="ndt">筛选器<i>&#9662;</i></span><span class="ndm"><a href="https://zxcapitalgroup.com/valuation/">估值看板</a><a href="https://options.zxcapitalgroup.com/">A股期权</a><a href="https://usoption.zxcapitalgroup.com/">美股期权</a><a href="https://lof.zxcapitalgroup.com/" class="ndcur">LOF套利</a></span></span><a href="https://zxcapitalgroup.com/calculator/">Tools</a></div>
   <button class="mbtn" onclick="document.getElementById('mm').classList.toggle('open')" aria-label="菜单">☰</button>
 </div>
-<div id="mm" class="mmenu">
-  <a href="https://zxcapitalgroup.com/etf/">ETF</a>
-  <a href="https://zxcapitalgroup.com/stock/">Stocks</a>
-  <a href="https://zxcapitalgroup.com/crypto/">Crypto</a>
-  <a href="https://zxcapitalgroup.com/defi/">DeFi</a>
-  <a href="https://zxcapitalgroup.com/calculator/">Tools</a>
-</div></nav>
+<div id="mm" class="mmenu"><a href="https://zxcapitalgroup.com/etf/">ETF</a><a href="https://zxcapitalgroup.com/stock/">Stocks</a><a href="https://zxcapitalgroup.com/crypto/">Crypto</a><span class="ndgrp">筛选器</span><a href="https://zxcapitalgroup.com/valuation/">估值看板</a><a href="https://options.zxcapitalgroup.com/">A股期权</a><a href="https://usoption.zxcapitalgroup.com/">美股期权</a><a href="https://lof.zxcapitalgroup.com/" class="ndcur">LOF套利</a><a href="https://zxcapitalgroup.com/calculator/">Tools</a></div></nav>
 
 <div class="wrap">
 <div class="page-hd">
-  <h1 class="page-title">LOF基金溢价套利</h1>
-  <p class="page-sub">实时溢价率监控 · 410只LOF基金 · 暂停申购/限额<100元 的沉到底部 · 交易时段每60秒自动刷新 · 限购数据每日3次刷新</p>
+  <h1 class="page-title"><em>LOF基金</em> <b>溢价套利</b></h1>
+  <p class="page-sub">场内价格相对净值的实时溢价监控，扣掉申购费后还剩多少空间一目了然。暂停申购与限额&lt;100元的标的沉到表底；交易时段每 60 秒自动刷新行情。</p>
 </div>
 
 <!-- Status bar -->
@@ -182,13 +214,26 @@ footer{border-top:1px solid var(--bdr);padding:30px 20px 22px;background:var(--b
   <span class="mkt-dot" id="mktDot"></span>
   <span class="mkt-label" id="mktLabel">--</span>
   <div class="sbar-meta">
-    <span>数据时间：<b id="updTime">--</b></span>
+    <span>行情刷新：<b id="updTime">--</b></span>
+    <span>限额/净值数据：<b id="limTime">--</b></span>
     <span>下次刷新：<b id="cdTimer">--</b></span>
   </div>
 </div>
 
+<!-- Summary -->
+<div class="statbar" id="statbar">
+  <div class="st"><div class="l">显示中</div><div class="v" id="s_shown">--</div></div>
+  <div class="st"><div class="l">正溢价</div><div class="v" id="s_pos">--</div></div>
+  <div class="st"><div class="l">净空间 &gt; 0</div><div class="v" id="s_net">--</div></div>
+  <div class="st"><div class="l">最高净空间</div><div class="v" id="s_max">--</div></div>
+  <div class="st"><div class="l">溢价率中位</div><div class="v" id="s_med">--</div></div>
+</div>
+
 <!-- Controls -->
 <div class="ctrl-row">
+  <input class="lin" id="q" placeholder="搜基金名称或代码…" autocomplete="off">
+  <label class="lchk"><input type="checkbox" id="f_buy">仅可申购</label>
+  <label class="lchk"><input type="checkbox" id="f_net">仅有净空间</label>
   <span class="ctrl-label">申购费率默认按1折计算</span>
   <button class="rbtn" id="rfBtn" onclick="doRefresh()">
     <span id="rfIcon">↻</span> 立即刷新
@@ -723,6 +768,26 @@ function renderMktStatus() {
   lbl.textContent = s==='open'?'市场开盘中 (9:30–15:00)':s==='pre'?'集合竞价 (9:15–9:30)':'市场已收盘';
 }
 
+// 限额与公布净值来自每日定时跑的 limits.json，可能已经是几小时甚至几天前的，
+// 所以把它的真实时间戳和年龄标出来，别让人以为跟行情一样新。
+function renderLimTime() {
+  const el = document.getElementById('limTime');
+  if (!el) return;
+  const iso = state.limitsUpdated;
+  if (!iso) { el.textContent = '--'; return; }
+  const t = new Date(iso);
+  if (isNaN(t)) { el.textContent = '--'; return; }
+  const mins = Math.max(0, Math.round((Date.now() - t) / 60000));
+  const age = mins < 60 ? mins + ' 分钟前'
+            : mins < 48 * 60 ? Math.round(mins / 60) + ' 小时前'
+            : Math.round(mins / 1440) + ' 天前';
+  // limits.json 的时间戳是 UTC，这里按北京时间显示
+  const bj = t.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai',
+    month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  el.textContent = bj + '（' + age + '）';
+  el.classList.toggle('stale', mins > 20 * 60);
+}
+
 // ══════════════════════════════════════════════════════════
 // COUNTDOWN
 // ══════════════════════════════════════════════════════════
@@ -761,10 +826,23 @@ async function fetchPrices() {
       const p = m[3].split('~');
       if (p.length < 5 || !p[3]) continue;
       if (!state.data[code]) state.data[code] = {};
-      state.data[code].name      = p[1] || '';
-      state.data[code].rtPrice   = parseFloat(p[3]) || 0;
-      state.data[code].prevClose = parseFloat(p[4]) || 0;
-      got++;
+
+      // 退市 / 从未上市 / 长期停牌的 LOF 份额，腾讯一律返回
+      //   现价=昨收=1.000，开盘/最高/最低/成交量全为 0
+      // 拿这个 1.000 去除以净值，会算出 +341% 这种假溢价，而「套利净空间」
+      // 一排序它们正好全顶到最前面。正常基金即使在盘前也带着上一交易日的
+      // 完整数据（成交量、最高、最低都非零），所以"全无成交数据"是可靠的
+      // 死盘标志。
+      const vol  = parseFloat(p[6])  || 0;
+      const high = parseFloat(p[33]) || 0;
+      const low  = parseFloat(p[34]) || 0;
+      const neverTraded = (vol === 0 && high === 0 && low === 0);
+
+      state.data[code].name       = p[1] || '';
+      state.data[code].noQuote    = neverTraded;
+      state.data[code].rtPrice    = neverTraded ? 0 : (parseFloat(p[3]) || 0);
+      state.data[code].prevClose  = neverTraded ? 0 : (parseFloat(p[4]) || 0);
+      if (!neverTraded) got++;
     }
     return got > 0;
   } catch(e) {
@@ -1000,12 +1078,54 @@ function netCell(net, cls) {
   </div>`;
 }
 
+// ── 搜索与快捷筛选 ──────────────────────────────────────────
+// 350 只基金铺成一张两万多像素高的表，找一只基本靠 Ctrl+F，所以给它
+// 一个搜索框和两个最常用的开关。
+function buyable(r) {
+  if (r.noQuote) return false;                 // 买得到也卖不掉
+  if (r.applyStatus && r.applyStatus.indexOf('暂停') >= 0) return false;
+  if (r.limit !== null && r.limit !== undefined && r.limit > 0 && r.limit < 100) return false;
+  return true;
+}
+
+function applyFilters(rows) {
+  const qEl = document.getElementById('q');
+  const q = qEl ? qEl.value.trim().toLowerCase() : '';
+  const onlyBuy = (document.getElementById('f_buy') || {}).checked;
+  const onlyNet = (document.getElementById('f_net') || {}).checked;
+  return rows.filter(r => {
+    if (q && ((r.name || '') + ' ' + (r.code || '')).toLowerCase().indexOf(q) < 0) return false;
+    if (onlyBuy && !buyable(r)) return false;
+    if (onlyNet && !(r.net > 0)) return false;
+    return true;
+  });
+}
+
+function renderStats(rows) {
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  set('s_shown', rows.length);
+  set('s_pos', rows.filter(r => r.rt > 0).length);
+  set('s_net', rows.filter(r => r.net > 0).length);
+  const nets = rows.map(r => r.net).filter(v => v !== null && v !== undefined && isFinite(v));
+  set('s_max', nets.length ? Math.max(...nets).toFixed(2) + '%' : '--');
+  const prem = rows.map(r => r.rt).filter(v => v !== null && v !== undefined && isFinite(v))
+                   .sort((a, b) => a - b);
+  set('s_med', prem.length
+    ? (prem.length % 2 ? prem[prem.length >> 1]
+       : (prem[prem.length / 2 - 1] + prem[prem.length / 2]) / 2).toFixed(2) + '%'
+    : '--');
+}
+
 function renderTable() {
-  const rows = FUNDS.map(f => calcRow(f));
+  const all = FUNDS.map(f => calcRow(f));
+  const rows = applyFilters(all);
+  renderStats(rows);
   const sk = state.sortKey;
   const sd = state.sortDir;
   // 不可买 (暂停申购 或 limit<100) 永远沉到底, 跟当前排序方向无关
+  // 场内无成交的也一起沉底：没有成交价就没有溢价，排在前面只会碍事
   const sinks = r => {
+    if (r.noQuote) return true;
     if (r.applyStatus && r.applyStatus.indexOf('暂停') >= 0) return true;
     if (r.limit !== null && r.limit !== undefined && r.limit < 100) return true;
     return false;
@@ -1089,6 +1209,8 @@ function renderTable() {
       <td>${feeLine}</td>
       <td class="mono">${r.transfer ? 'T+'+r.transfer : '--'}</td>
       <td>${(() => {
+        // 场内没有成交的份额：溢价无从谈起，也没法套利，明说比留空好
+        if (r.noQuote) return `<span class="badge b-cls" title="腾讯行情无成交数据，可能已退市或长期停牌">场内无成交</span>`;
         const s = r.applyStatus || '--';
         if (s.indexOf('开放') >= 0) return `<span class="badge b-open">${s}</span>`;
         if (s.indexOf('限') >= 0) return `<span class="badge" style="background:rgba(240,160,80,.12);color:var(--amb)">${s}</span>`;
@@ -1162,9 +1284,13 @@ async function doRefresh() {
     errBar.style.display = 'inline-block';
   }
 
+  // 这是「行情刷新」时刻，不是数据时间：价格是浏览器刚拉的，而限额/净值
+  // 来自每日定时跑的 limits.json，两者差着几个小时，分开标注才不会把陈旧
+  // 的净值当成刚刚的数据。
   const now = new Date();
   document.getElementById('updTime').textContent =
     now.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  renderLimTime();
 
   renderMktStatus();
   renderTable();
@@ -1343,6 +1469,15 @@ document.addEventListener('keydown', e => {
 
 renderMktStatus();
 setInterval(renderMktStatus, 30000);
+
+// 搜索 / 筛选：只重画表格，不重新拉行情
+['q', 'f_buy', 'f_net'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener(id === 'q' ? 'input' : 'change', renderTable);
+});
+// 数据年龄随时间变化，每分钟刷新一次这个标注
+setInterval(renderLimTime, 60000);
+
 // Fetch real limit data first (rebuilds FUNDS), then load quotes/NAVs
 fetchLimits().finally(() => doRefresh());
 </script>
