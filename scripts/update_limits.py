@@ -262,6 +262,16 @@ def lookup_benchmark_change(chart: list, jzrq: str, asset_type: str) -> dict | N
     }
 
 
+def _within_days(d1: str, d2: str, limit: int) -> bool:
+    """Both "YYYY-MM-DD"; True when they are at most `limit` calendar days apart."""
+    try:
+        a = datetime.strptime(d1, "%Y-%m-%d")
+        b = datetime.strptime(d2, "%Y-%m-%d")
+        return abs((b - a).days) <= limit
+    except Exception:
+        return False
+
+
 def fetch_kline_and_nav(code: str, mkt_hint: str | None = None) -> dict | None:
     """Fetch (a) latest published NAV from Eastmoney f10/lsjz,
     and (b) the LOF closing price on that NAV's date from Tencent K-line.
@@ -290,17 +300,26 @@ def fetch_kline_and_nav(code: str, mkt_hint: str | None = None) -> dict | None:
         return None
 
     # 2. K-line close on jzrq date
+    #
+    # 不复权 (fq 参数留空, 结果在 "day" 键下)，不是 qfq：
+    #   • dwjz 和实时价都是不复权口径，拿前复权的收盘价当分母是混用口径；
+    #   • 更要命的是腾讯对部分基金的 qfq 序列本身是残缺的 —— 501017 的
+    #     qfqday 只有 2019-07-01、2019-07-03 两行，然后直接跳到今天，
+    #     没有净值日那条。下面"取 ≤ 净值日的最后一条"的兜底于是拿到
+    #     2019 年的 0.805 当成 2026-11-30 的收盘价，算出 -39% 的假折价。
+    # 正常基金两种口径取值相同（163402 都是 0.743），所以切换不影响它们。
     nav_date_close = None
     # Try both prefixes if mkt unknown
     prefixes = [mkt_hint] if mkt_hint else ["sz", "sh"]
     for pre in prefixes:
         try:
-            url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={pre}{code},day,,,15,qfq"
+            url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={pre}{code},day,,,15,"
             req = urllib.request.Request(url, headers={"User-Agent": UA})
             with urllib.request.urlopen(req, timeout=10) as resp:
                 text = resp.read().decode("utf-8", errors="replace")
             kdata = _j.loads(text)
-            day_rows = ((kdata.get("data") or {}).get(f"{pre}{code}") or {}).get("qfqday") or []
+            node = (kdata.get("data") or {}).get(f"{pre}{code}") or {}
+            day_rows = node.get("day") or node.get("qfqday") or []
             if not day_rows:
                 continue
             for row in day_rows:
@@ -308,10 +327,12 @@ def fetch_kline_and_nav(code: str, mkt_hint: str | None = None) -> dict | None:
                 if row[0] == jzrq:
                     nav_date_close = float(row[2])
                     break
-            # If exact date not found (rare), use the LAST close on/before jzrq
+            # If exact date not found (rare), use the LAST close on/before jzrq —
+            # but only if it is actually near the NAV date. Without this the loop
+            # will happily reach back years for a sparse series.
             if nav_date_close is None:
                 for row in reversed(day_rows):
-                    if row[0] <= jzrq:
+                    if row[0] <= jzrq and _within_days(row[0], jzrq, 10):
                         nav_date_close = float(row[2])
                         break
             if nav_date_close:
