@@ -27,7 +27,9 @@ a{color:inherit;text-decoration:none}.mono{font-family:'Space Mono','Courier New
 .mmenu{display:none;background:var(--bg2);border-top:1px solid var(--bdr);padding:12px 20px}.mmenu a{display:block;padding:10px 0;color:var(--tm);font-size:14px}
 
 .page-hd{padding:34px 20px 22px;max-width:1280px;margin:0 auto;position:relative}
-.page-hd::after{content:"";position:absolute;left:0;top:-30px;width:380px;height:190px;
+/* width must not exceed the viewport: a fixed 380px glow is wider than a
+   375px phone and pushes the whole page into horizontal scroll */
+.page-hd::after{content:"";position:absolute;left:0;top:-30px;width:min(380px,100%);height:190px;
  background:radial-gradient(ellipse,rgba(0,220,130,.07),transparent 68%);pointer-events:none}
 .page-title{position:relative;z-index:1;font-size:clamp(26px,3.6vw,38px);font-weight:700;
  letter-spacing:-.025em;line-height:1.12;margin-bottom:10px}
