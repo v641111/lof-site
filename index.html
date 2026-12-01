@@ -1012,7 +1012,14 @@ function calcRow(fund) {
   if (benchmark && benchmark.changePct !== undefined && benchmark.changePct !== null && t1Nav > 0) {
     estNav = t1Nav * (1 + benchmark.changePct / 100);
     estSource = 'benchmark';
-  } else if (t1Nav > 0 && d.rtPrice > 0 && navDateClose > 0) {
+  } else if (t1Nav > 0 && d.rtPrice > 0 && navDateClose > 0 &&
+             navDateClose / t1Nav > 0.8 && navDateClose / t1Nav < 1.25) {
+    // 这条路径拿 K 线里「净值日的收盘价」当基准，而 LOF 在净值日的收盘价
+    // 本来就该贴着净值走（整个溢价率的前提就是这个）。健康的基金这个比值
+    // 在 1.00 附近（163402 是 0.743/0.745），一旦偏到 0.61、0.76，说明 K 线
+    // 取错了记录或撞上了分红除权，再拿它当分母会算出 -39% 这种假折价。
+    // 超出区间就退回下面更粗但不会离谱的算法。QDII 走的是上面的 benchmark
+    // 分支，不受这个区间限制。
     estNav = t1Nav * (d.rtPrice / navDateClose);
     estSource = 'calc';
   } else if (d.estNav > 0) {
