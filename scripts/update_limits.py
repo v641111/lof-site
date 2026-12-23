@@ -22,7 +22,7 @@ Output: data/limits.json with shape:
     }
   }
 """
-import json, re, sys, time, os
+import http.client, json, re, sys, time, os
 import urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
@@ -116,7 +116,7 @@ def parse(html: str) -> dict:
     }
 
 
-def fetch_one(code: str, retries: int = 2) -> tuple:
+def fetch_one(code: str, retries: int = 3) -> tuple:
     url = URL_TPL.format(code=code)
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": "https://fund.eastmoney.com/"})
     last_err = None
@@ -125,9 +125,12 @@ def fetch_one(code: str, retries: int = 2) -> tuple:
             with urllib.request.urlopen(req, timeout=20) as resp:
                 html = resp.read().decode("utf-8", errors="replace")
             return code, parse(html)
-        except (urllib.error.URLError, TimeoutError) as e:
+        # A dropped connection is raised as it is, not as URLError. One such fund must not
+        # end the run for the other 349.
+        except (OSError, http.client.HTTPException) as e:
             last_err = e
-            time.sleep(1 + attempt)
+            if attempt < retries:
+                time.sleep(2 ** attempt)
     return code, {"error": f"fetch failed: {last_err}"}
 
 
@@ -349,6 +352,26 @@ def fetch_kline_and_nav(code: str, mkt_hint: str | None = None) -> dict | None:
     }
 
 
+MAX_FAILED = .2      # above this share the source is down or blocking us
+
+
+def keep_last_known(results: dict) -> int:
+    """Give funds that could not be read the status of the previous run: the page shows a
+    fund without one as open for subscription. Returns how many were filled in."""
+    try:
+        old = json.loads(OUT_FILE.read_text(encoding="utf-8"))["data"]
+    except (OSError, ValueError, KeyError):
+        return 0
+    n = 0
+    for code, r in results.items():
+        prev = old.get(code) or {}
+        if "error" in r and prev.get("apply"):
+            results[code] = {k: prev.get(k) for k in ("apply", "limit", "redeem", "limit_text")}
+            results[code]["stale"] = True
+            n += 1
+    return n
+
+
 def main():
     if not CODES_FILE.exists():
         print(f"ERROR: {CODES_FILE} not found", file=sys.stderr)
@@ -366,6 +389,13 @@ def main():
             done += 1
             if done % 50 == 0 or done == len(codes):
                 print(f"  progress: {done}/{len(codes)}")
+
+    failed = [c for c, r in results.items() if "error" in r]
+    if len(failed) > MAX_FAILED * len(codes):
+        print(f"ERROR: {len(failed)}/{len(codes)} funds could not be read; keeping the old file", file=sys.stderr)
+        sys.exit(1)
+    if failed:
+        print(f"  not read: {len(failed)} {failed[:10]}, previous status kept for {keep_last_known(results)}")
 
     # 对所有基金拉 (最新已公布净值 + K线收盘价) — 这是新的"自算"baseline
     # 公式 estNav_今 = NAV_published × (rtPrice / closeOnNAVDate)
