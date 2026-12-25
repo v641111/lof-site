@@ -1,0 +1,19 @@
+/* The "save / share" button and its dialog (share.js) */
+[hidden]{display:none!important}
+.shr{position:absolute;right:var(--pad);top:84px;display:flex;align-items:center;gap:8px;height:36px;padding:0 16px;font-size:var(--s2);font-weight:500;color:var(--tx);background:var(--ink3);border-radius:var(--r3)}
+.shr.in{position:static;width:max-content;flex:none;white-space:nowrap}.light .shr{background:#d3ceee;color:var(--ltx)}.light .shr:hover{background:#c4bde6}.light .shr svg{stroke:#4a35a0}
+.shr:hover{background:var(--rule)}.shr svg{width:15px;height:15px;fill:none;stroke:var(--sky);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sp text{font-family:var(--num);font-size:12px;fill:var(--dim)}
+.ctl{min-width:0;max-width:100%;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.old .uhd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px 20px;margin-bottom:6px}
+.old .uhd h4,.old .uhd h3,.old .uhd .oc-sort{margin:0;min-width:0}.old .uhd>:first-child{padding-top:6px}.old .uhd .shr{height:34px}
+.shrow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px 24px;flex-wrap:wrap}.shrow>:first-child{flex:1 1 300px;min-width:0}
+.sd{margin:auto;width:min(460px,calc(100vw - 28px));max-height:calc(100dvh - 28px);padding:16px;background:var(--ink2);color:var(--tx);border:0;border-radius:var(--r2);overflow:hidden}
+.sd[open]{display:flex;flex-direction:column;gap:14px}.sd::backdrop{background:rgba(6,7,18,.78)}
+.sd.wd{width:min(980px,calc(100vw - 28px))}.sd .sg{align-self:center;flex:none}
+.sd.wd .bt{align-self:center;width:min(460px,100%)}
+.sd .im{overflow:auto;min-height:0;border-radius:var(--r1)}.sd img{display:block;width:100%;height:auto}
+.sd p{font-size:var(--s2);color:var(--mid)}.sd .im p{padding:36px 12px;text-align:center}
+.sd .bt,.sd .bt:hover{display:flex;gap:8px;flex:none;padding:0;background:none;color:inherit;font-weight:inherit;border-radius:0}.sd .bt button{flex:1;padding:10px 6px;font-size:var(--s2);font-weight:700;border-radius:var(--r3);background:var(--ink3)}.sd .bt button:hover{background:var(--rule)}
+.sd .bt .sv{background:var(--tx);color:var(--ink)}.sd .bt .sv:hover{background:#fff}.sd .bt .x{flex:none;padding:10px 16px;background:none;color:var(--mid);font-weight:500}
+@media(max-width:1000px){.shr{top:70px;height:32px;padding:0 13px}.shr.in{height:36px}}

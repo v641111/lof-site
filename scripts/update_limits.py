@@ -1,31 +1,23 @@
 #!/usr/bin/env python3
 """
-Scrape Eastmoney for per-LOF data:
-  1. Subscription status & daily limit (jjgg_<code>_3.html "交易状态" block)
-  2. NAV backup via f10/lsjz when Tiantian fundgz returns empty (QDII gap)
+What the LOF page needs that a browser cannot fetch itself: data/limits.json
 
-Output: data/limits.json with shape:
-  {
-    "_meta": {...},
-    "data": {
-      "<code>": {
-        "apply": "开放申购|暂停申购|限大额",
-        "limit": int|null,        # 元
-        "redeem": "开放赎回|暂停赎回",
-        "limit_text": str|null,
-        "navBackup": {            # only present when fundgz lacks data
-          "dwjz": float,
-          "jzrq": "YYYY-MM-DD",
-          "prevDwjz": float       # day before, for ratio reference
-        }|null
-      }
-    }
-  }
+  _meta  {updated, total, parsed, paused, limited, ...}
+  idx    {symbol: {name, c: {day: close}}}    the last dozen closes of every index in benchmarks.py
+  data   {code: {
+      apply, redeem      "开放申购" | "限大额" | "暂停申购", "开放赎回" | "暂停赎回"
+      limit, limit_text  yuan a day; null means there is NO limit when apply is 开放申购, never zero
+      fee, fee1          subscription fee in %, list price and Eastmoney's discounted one
+      nav: {dwjz, jzrq   latest published net value and its day
+            navDateClose exchange close of that day
+            prevDwjz, prevJzrq, amt   average turnover of the last five full days, in 10,000 yuan}
+      index: [symbol, share, error]   see benchmarks.py; absent when no index fits
+  }}
 """
 import http.client, json, re, sys, time, os
-import urllib.request, urllib.error
+import urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 # Ensure local imports (benchmarks.py) work regardless of cwd
@@ -66,6 +58,7 @@ def parse_limit_text(text: str):
 
 SPAN_RE = re.compile(r"<span[^>]*>([^<]*)</span>", re.DOTALL)
 LIMIT_BRACKET_RE = re.compile(r"（\s*<span[^>]*>([^<]+?)</span>\s*）")
+FEE_RE = re.compile(r'class="sourcerate">([\d.]+)%</b>(?:(?:\s|&nbsp;)*<b[^>]*>([\d.]+)%</b>)?')
 CLOSING_TAG_RE = re.compile(r"</(?:label|p|div)>")
 
 
@@ -108,11 +101,14 @@ def parse(html: str) -> dict:
             redeem_s = t
             break
 
+    fm = FEE_RE.search(html)
     return {
         "apply": apply_s,
         "limit": parse_limit_text(limit_text),
         "redeem": redeem_s,
         "limit_text": limit_text,
+        "fee": float(fm.group(1)) if fm else None,
+        "fee1": float(fm.group(2)) if fm and fm.group(2) else None,
     }
 
 
@@ -134,135 +130,35 @@ def fetch_one(code: str, retries: int = 3) -> tuple:
     return code, {"error": f"fetch failed: {last_err}"}
 
 
-def fetch_nav_backup(code: str) -> dict | None:
-    """Fallback NAV via Eastmoney f10/lsjz for funds where Tiantian fundgz is empty.
-    Returns {'dwjz': float, 'jzrq': str, 'prevDwjz': float} or None."""
-    import json as _json
-    url = f"https://api.fund.eastmoney.com/f10/lsjz?fundCode={code}&pageIndex=1&pageSize=2"
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": "https://fundf10.eastmoney.com/"})
+def _json(url: str, **headers):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, **headers})
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return json.loads(resp.read().decode("utf-8", errors="replace"))
+
+
+def index_closes(symbol: str) -> dict:
+    """{day: close} for the last dozen trading days, each day in the market's own time."""
+    if symbol[:2] in ("sz", "sh"):
+        try:
+            assert not TENCENT_BLOCKED
+            node = _json(f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={symbol},day,,,12,")["data"][symbol]
+            rows = [(r[0], r[2]) for r in node.get("day") or node.get("qfqday") or []]
+            assert len(rows) > 5
+        except Exception:
+            try:
+                rows = [(r["day"][:10], r["close"]) for r in _json("https://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+                        f"CN_MarketData.getKLineData?symbol={symbol}&scale=240&ma=no&datalen=12")]
+            except Exception:
+                return {}
+        return {d: float(c) for d, c in rows}
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            j = _json.loads(resp.read().decode("utf-8", errors="replace"))
-        items = (j.get("Data") or {}).get("LSJZList") or []
-        if not items:
-            return None
-        latest = items[0]
-        prev = items[1] if len(items) > 1 else None
-        return {
-            "dwjz": float(latest.get("DWJZ") or 0),
-            "jzrq": latest.get("FSRQ"),
-            "prevDwjz": float(prev.get("DWJZ") or 0) if prev else None,
-        }
+        y = urllib.parse.quote({"hkHSI": "^HSI", "hkHSCEI": "^HSCE"}.get(symbol, symbol))
+        r = _json(f"https://query1.finance.yahoo.com/v8/finance/chart/{y}?range=15d&interval=1d")["chart"]["result"][0]
+        off = r["meta"].get("gmtoffset", 0)
+        return {datetime.fromtimestamp(t + off, timezone.utc).date().isoformat(): round(c, 4)
+                for t, c in zip(r["timestamp"], r["indicators"]["quote"][0]["close"]) if c}
     except Exception:
-        return None
-
-
-def fundgz_has_nav(code: str) -> bool:
-    """Quick check if Tiantian fundgz returns usable data."""
-    url = f"https://fundgz.1234567.com.cn/js/{code}.js?rt={int(time.time()*1000)}"
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    try:
-        with urllib.request.urlopen(req, timeout=8) as resp:
-            body = resp.read().decode("utf-8", errors="replace")
-        m = re.match(r"jsonpgz\((.+)\);?", body.strip())
-        if not m or not m.group(1).strip():
-            return False
-        import json as _j
-        d = _j.loads(m.group(1))
-        return bool(float(d.get("dwjz", 0) or 0))
-    except Exception:
-        return False
-
-
-def fetch_yahoo_chart(ticker: str, range_days: int = 15) -> list | None:
-    """Fetch Yahoo Finance v8 chart daily data. Returns [{date:'YYYY-MM-DD', close: float}, ...]."""
-    import json as _j, urllib.parse
-    try:
-        sym_enc = urllib.parse.quote(ticker)
-        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym_enc}?range={range_days}d&interval=1d"
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            j = _j.loads(resp.read().decode("utf-8"))
-        res = (j.get("chart") or {}).get("result") or []
-        if not res:
-            return None
-        ts = res[0].get("timestamp") or []
-        closes = (((res[0].get("indicators") or {}).get("quote") or [{}])[0]).get("close") or []
-        import datetime as _dt
-        out = []
-        for t, c in zip(ts, closes):
-            if c is None:
-                continue
-            d = _dt.datetime.fromtimestamp(t, _dt.timezone.utc).date().isoformat()
-            out.append({"date": d, "close": float(c)})
-        return out if out else None
-    except Exception:
-        return None
-
-
-def fetch_sina_index(symbol: str) -> dict | None:
-    """Fetch one A-share index quote from Sina. symbol like 's_sh000300'.
-    Returns {price, prevClose, changePct} or None.
-    s_xxx format response: var hq_str_s_sh000300="名称,价格,涨跌额,涨跌幅,成交量,成交额";
-    """
-    try:
-        url = f"https://hq.sinajs.cn/list={symbol}"
-        req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": "https://finance.sina.com.cn"})
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            raw = resp.read()
-        # Sina returns GBK
-        text = raw.decode("gbk", errors="replace")
-        m = re.search(r'"([^"]+)"', text)
-        if not m:
-            return None
-        parts = m.group(1).split(",")
-        if len(parts) < 4:
-            return None
-        # parts: name, price, change, change_pct, volume, amount
-        price = float(parts[1])
-        change = float(parts[2])
-        prevClose = price - change
-        changePct = float(parts[3]) if parts[3] else 0.0
-        return {"price": price, "prevClose": prevClose, "changePct": changePct}
-    except Exception:
-        return None
-
-
-def lookup_benchmark_change(chart: list, jzrq: str, asset_type: str) -> dict | None:
-    """
-    Given a chart (list of {date, close}) and the NAV date string,
-    find the benchmark close that was "available" when the NAV was published,
-    and compute changePct relative to the latest close.
-
-    Date alignment:
-      - 'hk':       look for close on jzrq (same day)
-      - 'us'/'futures': look for the latest close STRICTLY BEFORE jzrq (US ends ~04:00 CST next day)
-    """
-    if not chart or not jzrq:
-        return None
-    import datetime as _dt
-    try:
-        target = _dt.date.fromisoformat(jzrq)
-    except Exception:
-        return None
-    if asset_type == "hk":
-        cands = [e for e in chart if e["date"] <= jzrq]
-    else:
-        cands = [e for e in chart if e["date"] < jzrq]
-    if not cands:
-        return None
-    nav_date_entry = max(cands, key=lambda e: e["date"])
-    latest = chart[-1]
-    if nav_date_entry["close"] <= 0:
-        return None
-    chg = (latest["close"] / nav_date_entry["close"] - 1.0) * 100
-    return {
-        "navDateClose": nav_date_entry["close"],
-        "navDateMatched": nav_date_entry["date"],
-        "latestClose": latest["close"],
-        "latestDate": latest["date"],
-        "changePct": chg,
-    }
+        return {}
 
 
 def _within_days(d1: str, d2: str, limit: int) -> bool:
@@ -273,6 +169,28 @@ def _within_days(d1: str, d2: str, limit: int) -> bool:
         return abs((b - a).days) <= limit
     except Exception:
         return False
+
+
+TENCENT_BLOCKED = []     # filled at the first answer that is a firewall page: from then on only Sina is asked
+
+
+def fund_days(symbol: str) -> list:
+    """[[date, open, close, high, low, hands of 100 units], ...] for the last 15 trading days, prices not adjusted.
+    Tencent first. After a few hundred requests in a row it may answer with a firewall page, so Sina is the second source."""
+    if not TENCENT_BLOCKED:
+        try:
+            node = _json(f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={symbol},day,,,15,")["data"][symbol]
+            return node.get("day") or node.get("qfqday") or []
+        except urllib.error.HTTPError as e:
+            if e.code in (403, 501):
+                TENCENT_BLOCKED.append(symbol)
+        except ValueError:
+            TENCENT_BLOCKED.append(symbol)
+        except Exception:
+            pass
+    rows = _json("https://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+                 f"CN_MarketData.getKLineData?symbol={symbol}&scale=240&ma=no&datalen=15")
+    return [[r["day"][:10], r["open"], r["close"], r["high"], r["low"], float(r["volume"]) / 100] for r in rows or []]
 
 
 def fetch_kline_and_nav(code: str, mkt_hint: str | None = None) -> dict | None:
@@ -311,18 +229,12 @@ def fetch_kline_and_nav(code: str, mkt_hint: str | None = None) -> dict | None:
     #     没有净值日那条。下面"取 ≤ 净值日的最后一条"的兜底于是拿到
     #     2019 年的 0.805 当成 2026-11-30 的收盘价，算出 -39% 的假折价。
     # 正常基金两种口径取值相同（163402 都是 0.743），所以切换不影响它们。
-    nav_date_close = None
+    nav_date_close = amt = None
     # Try both prefixes if mkt unknown
     prefixes = [mkt_hint] if mkt_hint else ["sz", "sh"]
     for pre in prefixes:
         try:
-            url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={pre}{code},day,,,15,"
-            req = urllib.request.Request(url, headers={"User-Agent": UA})
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                text = resp.read().decode("utf-8", errors="replace")
-            kdata = _j.loads(text)
-            node = (kdata.get("data") or {}).get(f"{pre}{code}") or {}
-            day_rows = node.get("day") or node.get("qfqday") or []
+            day_rows = fund_days(pre + code)
             if not day_rows:
                 continue
             for row in day_rows:
@@ -338,6 +250,13 @@ def fetch_kline_and_nav(code: str, mkt_hint: str | None = None) -> dict | None:
                     if row[0] <= jzrq and _within_days(row[0], jzrq, 10):
                         nav_date_close = float(row[2])
                         break
+            # Turnover: hands of 100 units at the close, over the last five full days on record.
+            # Today's bar is still growing, so it is left out until the market has closed.
+            now = datetime.now(timezone(timedelta(hours=8)))
+            today = now.date().isoformat()
+            full = [r for r in day_rows if _within_days(r[0], today, 14) and (r[0] < today or now.hour >= 15)][-5:]
+            if full:
+                amt = round(sum(float(r[5]) * float(r[2]) for r in full) / len(full) / 100, 2)
             if nav_date_close:
                 break
         except Exception:
@@ -349,6 +268,7 @@ def fetch_kline_and_nav(code: str, mkt_hint: str | None = None) -> dict | None:
         "navDateClose": nav_date_close,
         "prevDwjz": prevDwjz,
         "prevJzrq": prevJzrq,
+        "amt": amt,
     }
 
 
@@ -366,7 +286,7 @@ def keep_last_known(results: dict) -> int:
     for code, r in results.items():
         prev = old.get(code) or {}
         if "error" in r and prev.get("apply"):
-            results[code] = {k: prev.get(k) for k in ("apply", "limit", "redeem", "limit_text")}
+            results[code] = {k: prev.get(k) for k in ("apply", "limit", "redeem", "limit_text", "fee", "fee1")}
             results[code]["stale"] = True
             n += 1
     return n
@@ -416,68 +336,20 @@ def main():
     with_close = sum(1 for v in results.values() if v.get("nav") and v["nav"].get("navDateClose"))
     print(f"  navDateClose available: {with_close}/{kn_ok}")
 
-    # ─── 集思录算法核心 ────────────────────────────────────────
-    # 对有 benchmark 映射的基金（QDII 跟踪海外、A股指数型），
-    # 用 benchmark 当前价 vs NAV发布时刻 benchmark close 算 changePct
-    # estNav = NAV × (1 + changePct)
-    print("\nFetching benchmark prices for tracked funds...")
-    from benchmarks import YAHOO_BENCHMARKS, SINA_BENCHMARKS
-
-    # Unique tickers to fetch
-    unique_yahoo = sorted(set(t for (t, _, _) in YAHOO_BENCHMARKS.values()))
-    unique_sina = sorted(set(s for (s, _, _) in SINA_BENCHMARKS.values()))
-    print(f"  Yahoo tickers: {len(unique_yahoo)}, Sina indices: {len(unique_sina)}")
-
-    yahoo_charts: dict = {}
-    with ThreadPoolExecutor(max_workers=6) as ex:
-        futs = {ex.submit(fetch_yahoo_chart, t): t for t in unique_yahoo}
-        for fut in as_completed(futs):
-            t = futs[fut]
-            yahoo_charts[t] = fut.result()
-    yahoo_ok = sum(1 for v in yahoo_charts.values() if v)
-    print(f"  Yahoo charts ok: {yahoo_ok}/{len(unique_yahoo)}")
-
-    sina_quotes: dict = {}
-    with ThreadPoolExecutor(max_workers=4) as ex:
-        futs = {ex.submit(fetch_sina_index, s): s for s in unique_sina}
-        for fut in as_completed(futs):
-            s = futs[fut]
-            sina_quotes[s] = fut.result()
-    sina_ok = sum(1 for v in sina_quotes.values() if v)
-    print(f"  Sina indices ok: {sina_ok}/{len(unique_sina)}")
-
-    # Attach benchmark data to each fund's nav block
-    benchmark_attached = 0
-    for code, mapping in YAHOO_BENCHMARKS.items():
-        ticker, asset_type, name = mapping
-        chart = yahoo_charts.get(ticker)
-        nav = results.get(code, {}).get("nav") or {}
-        jzrq = nav.get("jzrq")
-        if not chart or not jzrq:
-            continue
-        bench = lookup_benchmark_change(chart, jzrq, asset_type)
-        if bench:
-            results.setdefault(code, {}).setdefault("nav", {})["benchmark"] = {
-                "ticker": ticker, "name": name, "type": asset_type, "source": "yahoo",
-                **bench,
-            }
-            benchmark_attached += 1
-
-    for code, mapping in SINA_BENCHMARKS.items():
-        symbol, asset_type, name = mapping
-        q = sina_quotes.get(symbol)
-        if not q:
-            continue
-        # For Sina, we use the today's quote change as benchmark.changePct
-        # (assumes NAV was published last night reflecting yesterday's close)
-        results.setdefault(code, {}).setdefault("nav", {})["benchmark"] = {
-            "ticker": symbol, "name": name, "type": asset_type, "source": "sina",
-            "latestClose": q["price"], "navDateClose": q["prevClose"],
-            "changePct": q["changePct"],
-        }
-        benchmark_attached += 1
-
-    print(f"  benchmark mappings attached: {benchmark_attached}/{len(YAHOO_BENCHMARKS) + len(SINA_BENCHMARKS)}")
+    # Closes of the indices the funds follow; the page multiplies them by the live quote.
+    from benchmarks import INDEX
+    names = {sym: name for sym, name, _b, _e in INDEX.values()}
+    with ThreadPoolExecutor(max_workers=5) as ex:
+        closes = dict(zip(names, ex.map(index_closes, names)))
+    try:
+        before = json.loads(OUT_FILE.read_text(encoding="utf-8")).get("idx") or {}
+    except (OSError, ValueError):
+        before = {}
+    idx = {s: {"name": n, "c": closes[s]} if closes[s] else before[s] for s, n in names.items() if closes[s] or s in before}
+    for code, (sym, _n, share, err) in INDEX.items():
+        if sym in idx and code in results:
+            results[code]["index"] = [sym, share, err]
+    print(f"  index closes: {sum(bool(c) for c in closes.values())}/{len(names)}, missing {[s for s in names if not closes[s]]}")
 
     # Compute summary stats
     ok = sum(1 for v in results.values() if "error" not in v and v.get("apply"))
@@ -486,12 +358,12 @@ def main():
     open_funds = sum(1 for v in results.values() if v.get("apply") and "开放" in v["apply"] and v.get("limit") is None)
     over_100 = sum(1 for v in results.values() if v.get("limit") is None or (v.get("limit") and v["limit"] >= 100))
     nav_complete = sum(1 for v in results.values() if v.get("nav") and v["nav"].get("dwjz") and v["nav"].get("navDateClose"))
-    with_benchmark = sum(1 for v in results.values() if v.get("nav") and v["nav"].get("benchmark"))
+    with_benchmark = sum(1 for v in results.values() if v.get("index"))
 
     out = {
         "_meta": {
             "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "source": "eastmoney(jjgg/lsjz) + tencent(kline) + yahoo(chart) + sina(idx)",
+            "source": "eastmoney(jjgg/lsjz) + tencent(kline) + yahoo(chart)",
             "total": len(codes),
             "parsed": ok,
             "paused": paused,
@@ -501,6 +373,7 @@ def main():
             "nav_complete": nav_complete,
             "with_benchmark": with_benchmark,
         },
+        "idx": idx,
         "data": results,
     }
     OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
