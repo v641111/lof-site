@@ -25,7 +25,8 @@ function nav(){var n=$('nav'),b=$('mbt'),h=$('sheet');if(!n)return;
 function usd(b){return zh?(b>=1000?(b/1000).toFixed(2)+' 万亿':fmt(b*10,0)+' 亿')+'美元':b>=1000?'$'+(b/1000).toFixed(2)+'T':'$'+fmt(b,0)+'B'}
 /* The menu under each heading: [address, English, Chinese, third level]. This list decides what readers see, on every page
    and sub-site; the copy written into the pages by generate_site.py is only what search engines and no-script readers get,
-   and changing that one rewrites thousands of pages. An address starting with /zh/ has no English version. */
+   and changing that one rewrites thousands of pages. An address starting with /zh/ has no English version.
+   Quant is a heading those pages do not have: more() makes it, just before Industry research. */
 var MENU={
 '/us/':[['/us/','Market Overview','美股大盘'],['/valuation/','Valuation Dashboard','估值看板'],['/us/fear-index/','Fear Index','恐慌指数'],['/us/after-hours/','After Hours','美股暗盘'],['https://usoption.zxcapitalgroup.com/','Options Yield','美股期权'],['/us-stock/','Technical Screener','技术面筛选'],['/etf/','ETF Picks','精选ETF'],['/stock/','Stock Picks','精选个股'],['/stock/list/','All Stocks','全部个股']],
 '/realestate/':[['/realestate/','US House Prices','美国房价指数'],['/realestate/zx-index/','ZX Home-Buying Index','珍兴买房指数'],['/realestate/map/','For-Sale Price Map','在售房价地图'],['/realestate/metros/','Metro Ranking','城市房价排行'],['/realestate/compare/','Compare Cities','城市对比'],['/realestate/afford/','What Can I Buy','我能买哪里'],['/realestate/rent-or-buy/','Rent or Buy','买还是租']],
@@ -36,17 +37,20 @@ var MENU={
  ['/zh/a-share/stock/#strategies','Stock Screens','选股策略',[['/zh/a-share/stock/gaoxi.html','High Dividend','高股息'],['/zh/a-share/stock/hldb.html','Dividend Low-Vol','红利低波'],['/zh/a-share/stock/diwei.html','Low Valuation','估值低位'],['/zh/a-share/stock/graham.html','Graham','格雷厄姆'],['/zh/a-share/stock/roe.html','High ROE','三年高 ROE'],['/zh/a-share/stock/peg.html','PEG Growth','PEG 成长'],['/zh/a-share/stock/mofa.html','Magic Formula','神奇公式']]],
  ['/zh/a-share/unlock/','Lockup Expiries','解禁日历'],['/zh/a-share/new-funds/','New Fund Issuance','新发基金'],['https://lof.zxcapitalgroup.com/','LOF Arbitrage','LOF套利'],['https://options.zxcapitalgroup.com/','ETF Options','A股期权'],['/zh/cb/','Convertible Bonds','可转债']],
 '/hk/':[['/hk/','Market Overview','港股大盘'],['/hk/ipo/','IPO Subscriptions','打新日历'],['/hk/ipo-odds/','IPO Allotment Odds','新股中签率预测'],['/hk/ipo-grey/','IPO Grey Market','新股暗盘'],['/calculator/hk-ipo/','IPO Fund Allocation','打新资金分配'],['/zh/hk/bank-cards/','Bank Cards (Chinese)','香港银行卡']],
+'/quant/':[['/quant/#us','US Stocks','美股量化'],['/quant/#cn','A-Shares','A股量化'],['/quant/#hk','Hong Kong','港股量化'],['/quant/#cr','Crypto','加密量化']],
 '/industry/':[['/industry/ai/','AI Compute','AI 算力'],['/industry/llm/','LLM Development','大模型开发'],
  ['/industry/memory/','Memory Chips','存储',[['/industry/memory/dram.html','DRAM Prices','DRAM 价格'],['/industry/memory/nand.html','NAND Prices','NAND 价格'],['/industry/memory/hbm.html','HBM','HBM'],['/industry/memory/cycle.html','Cycle & Supply','供需周期'],['/industry/memory/makers.html','Makers','厂商财报'],['/industry/memory/stocks.html','Memory Stocks','存储股'],['/industry/memory/news.html','News','动态']]],
  ['/industry/optical/','Optical Modules','光模块'],['/industry/power/','Power','电力'],['/industry/taiwan-revenue/','Taiwan Revenue','台湾月营收'],
  ['/industry/tesla/','Tesla','特斯拉',[['/industry/tesla/robotaxi.html','Robotaxi','Robotaxi'],['/industry/tesla/valuation.html','Valuation','估值拆解'],['/industry/tesla/musk-pay.html','Musk\'s Pay','马斯克薪酬'],['/industry/tesla/sales.html','Sales','销量'],['/industry/tesla/fsd.html','FSD','FSD'],['/industry/tesla/earnings.html','Results','财报'],['/industry/tesla/stock.html','Shares','股价与大事']]],
  ['/industry/cancer-vaccine/','Cancer Vaccines','癌症疫苗']],
 '/calculator/':[['/returns/','Asset Returns','大类资产排行'],['/calculator/portfolio.html','Portfolio Backtest','投资组合回测'],['/calculator/compound.html','Compound Interest','复利计算器'],['/calculator/options/','Options Strategies','期权教学'],['/calculator/freedom.html','Money Runway','财富自由计算器'],['/calculator/fire.html','FIRE Calculator','FIRE 计算器'],['/calculator/fire-cities/','FIRE City Ranking','FIRE 城市榜'],['/calculator/cost-of-living.html','Cost of Living','生活成本比较'],['/green-card/','Green Card Dates','绿卡排期'],['/cards/','Credit Cards','信用卡'],['/zh/wechat-cover/','WeChat Covers','公众号封面']]};
-function more(){var g=document.querySelectorAll('.mn .dd,.sheet div>span');if(!g.length)return;
+function more(){[].forEach.call(document.querySelectorAll('.mn>div>a,.sheet>div>a'),function(a){if(!/^(\/zh)?\/industry\/$/.test(a.pathname))return;var w=a.parentNode.cloneNode(true),t=w.querySelector('a');
+  t.href=a.href.replace('/industry/','/quant/');t.textContent=T('量化','Quant');t.removeAttribute('aria-current');t.className=/^(\/zh)?\/quant\//.test(location.pathname)?'on':'';a.parentNode.before(w)});
+ var g=document.querySelectorAll('.mn .dd,.sheet div>span');if(!g.length)return;
  [].forEach.call(g,function(b){var top=b.parentNode.querySelector('a'),u=new URL(top.href),m=MENU[u.pathname.replace(/^\/zh/,'')];if(!m)return;
   var home=u.origin===location.origin?'':u.origin,was=b.querySelector('[aria-current]');was=was&&was.href;
   function link(x,box){var a=document.createElement('a'),p=x[0];a.href=/^https/.test(p)?p:home+(zh&&!/^\/zh\//.test(p)?'/zh':'')+p;a.textContent=T(x[2],x[1]);
-   if(!x[3]&&a.origin+a.pathname===location.origin+location.pathname.replace(/index\.html$/,''))a.setAttribute('aria-current','page');box.appendChild(a)}
+   if(!x[3]&&!a.hash&&a.origin+a.pathname===location.origin+location.pathname.replace(/index\.html$/,''))a.setAttribute('aria-current','page');box.appendChild(a)}
   b.textContent='';m.forEach(function(x){if(!x[3])return link(x,b);
    var w=document.createElement('div'),d=document.createElement('div');w.className='m3';d.className='d3';b.appendChild(w);link(x,w);w.appendChild(d);x[3].forEach(function(y){link(y,d)})});
   if(was&&!b.querySelector('[aria-current]'))[].some.call(b.querySelectorAll('a'),function(a){if(a.href===was){a.setAttribute('aria-current','page');return true}})});
