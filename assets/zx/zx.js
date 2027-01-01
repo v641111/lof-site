@@ -80,13 +80,22 @@ return {share:share,row:row,zh:zh,T:T,usd:usd,$:$,fmt:fmt,pc:pc,cl:cl,mix:mix,to
 /* The privacy page sits beside the licence link in every footer. */
 (function(){var a=document.querySelector('.zf-bot a[href$="license.html"]'),b;if(!a||document.querySelector('.zf-bot a[href$="privacy.html"]'))return;
  b=a.cloneNode();b.href=a.href.replace('license.html','privacy.html');b.textContent=Z.T('隐私说明','Privacy');a.after(' · ',b)})();
-/* The owner's X account, last of the cards in every footer; clicks on any link marked data-x are counted. */
-(function(){var f=document.querySelector('.zf-brand'),a,c;
+/* The owner's X account: a button beside the logo, and the last of the cards in the footer. The blog: a heading after Tools.
+   Done here because the same lines in the pages would rewrite thousands of them. Clicks on links marked data-x are counted. */
+(function(){var X='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.67l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg>',n=document.querySelector('#nav .logo'),f=document.querySelector('.zf-brand'),c=document.createElement('style');
+ function link(k,box,h){var a=document.createElement('a');a.className=k;a.href='https://x.com/SiliconValQuant';a.target='_blank';a.rel='me noopener';a.setAttribute('data-x',box);a.innerHTML=h;return a}
+ var av='<img src="https://zxcapitalgroup.com/assets/x/avatar.jpg" alt="" width="44" height="44"';
  document.addEventListener('click',function(e){var x=e.target.closest&&e.target.closest('a[data-x]');if(x&&window.gtag)gtag('event','x_click',{area:x.getAttribute('data-x')})});
- if(!f||f.querySelector('.zf-x'))return;c=document.createElement('style');
- c.textContent='.zf-x{display:flex;gap:14px;align-items:center;margin-top:20px}.zf-x img{width:44px;height:44px;border-radius:50%}.zf-wx~.zf-x img{margin:0 16px}.zf-x span{display:flex;flex-direction:column;line-height:1.5}.zf-x:hover b{color:var(--sky)}.zf-x svg{width:10px;height:10px;fill:currentColor;margin-right:5px;vertical-align:-1px}';
- document.head.appendChild(c);a=document.createElement('a');a.className='zf-x';a.href='https://x.com/SiliconValQuant';a.target='_blank';a.rel='me noopener';a.setAttribute('data-x','footer');
- a.innerHTML='<img src="https://zxcapitalgroup.com/assets/x/avatar.jpg" alt="" width="44" height="44" loading="lazy"><span><small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.67l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg>'+Z.T('X（英文）','On X')+'</small><b>Silicon Valley Quant</b><em>'+Z.T('公开实盘，挑战 100 万美元','The $1M Challenge, in public')+'<br>@SiliconValQuant</em></span>';f.appendChild(a)})();
+ c.textContent='#nav .nx-x{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px 0 4px;margin-left:-14px;border-radius:17px;background:var(--tx);color:var(--ink);font-size:var(--s2);font-weight:700;white-space:nowrap;flex:none}#nav .nx-x:hover{background:var(--sky)}#nav .nx-x img{width:26px;height:26px!important;border-radius:50%;margin-right:2px}#nav .nx-x svg{width:12px;height:12px;fill:currentColor}'+
+  '@media(min-width:1181px){#nav .nx-x+.mn{margin-left:auto}}@media(min-width:1181px) and (max-width:1400px){#nav{gap:22px}:lang(en) .mn>div>a{padding-left:8px;padding-right:8px}#nav .ct{margin-left:-9px}}@media(min-width:1181px) and (max-width:1270px){:lang(en) #nav .ct{display:none}}'+
+  '@media(max-width:1180px){#nav .nx-x{margin-left:0}}@media(max-width:480px){#nav{gap:10px}#nav .nx-x{height:32px;padding:0 10px}#nav .nx-x img{display:none}}@media(max-width:350px){#nav .nx-x{font-size:0;gap:0}}'+
+  '.zf-x{display:flex;gap:14px;align-items:center;margin-top:20px}.zf-x img{width:44px;height:44px;border-radius:50%}.zf-wx~.zf-x img{margin:0 16px}.zf-x span{display:flex;flex-direction:column;line-height:1.5}.zf-x:hover b{color:var(--sky)}.zf-x svg{width:10px;height:10px;fill:currentColor;margin-right:5px;vertical-align:-1px}';
+ document.head.appendChild(c);
+ if(n){var b=link('nx-x','nav',av+'>'+X+Z.T('关注','Follow'));b.setAttribute('aria-label',Z.T('在 X 上关注 @SiliconValQuant','Follow @SiliconValQuant on X'));b.title='@SiliconValQuant';n.after(b)}
+ if(f)f.appendChild(link('zf-x','footer',av+' loading="lazy"><span><small>'+X+Z.T('X（英文）','On X')+'</small><b>Silicon Valley Quant</b><em>'+Z.T('公开实盘，挑战 100 万美元','The $1M Challenge, in public')+'<br>@SiliconValQuant</em></span>'));
+ [].forEach.call(document.querySelectorAll('.mn>div>a,.sheet>div>a'),function(t){if(!/^(\/zh)?\/calculator\/$/.test(t.pathname))return;
+  var d=document.createElement('div'),a=document.createElement('a');a.href=t.href.replace('/calculator/','/blog/');a.textContent=Z.T('博客','Blog');if(/^(\/zh)?\/blog\//.test(location.pathname))a.className='on';d.appendChild(a);t.parentNode.after(d)});
+ [].forEach.call(document.querySelectorAll('a[href$="/zh/blog/"]'),function(a){if(a.closest('.sheet span'))a.remove();else if(!Z.zh&&a.closest('.zf')){a.href=a.href.replace('/zh/blog/','/blog/');a.textContent='Blog'}})})();
 /* A long passage or a table copied from the page carries its source along; short bits and form fields copy untouched. */
 document.addEventListener('copy',function(e){try{
  if(e.defaultPrevented||!e.clipboardData)return;
