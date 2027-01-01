@@ -80,6 +80,13 @@ return {share:share,row:row,zh:zh,T:T,usd:usd,$:$,fmt:fmt,pc:pc,cl:cl,mix:mix,to
 /* The privacy page sits beside the licence link in every footer. */
 (function(){var a=document.querySelector('.zf-bot a[href$="license.html"]'),b;if(!a||document.querySelector('.zf-bot a[href$="privacy.html"]'))return;
  b=a.cloneNode();b.href=a.href.replace('license.html','privacy.html');b.textContent=Z.T('隐私说明','Privacy');a.after(' · ',b)})();
+/* The owner's X account, last of the cards in every footer; clicks on any link marked data-x are counted. */
+(function(){var f=document.querySelector('.zf-brand'),a,c;
+ document.addEventListener('click',function(e){var x=e.target.closest&&e.target.closest('a[data-x]');if(x&&window.gtag)gtag('event','x_click',{area:x.getAttribute('data-x')})});
+ if(!f||f.querySelector('.zf-x'))return;c=document.createElement('style');
+ c.textContent='.zf-x{display:flex;gap:14px;align-items:center;margin-top:20px}.zf-x img{width:44px;height:44px;border-radius:50%}.zf-wx~.zf-x img{margin:0 16px}.zf-x span{display:flex;flex-direction:column;line-height:1.5}.zf-x:hover b{color:var(--sky)}.zf-x svg{width:10px;height:10px;fill:currentColor;margin-right:5px;vertical-align:-1px}';
+ document.head.appendChild(c);a=document.createElement('a');a.className='zf-x';a.href='https://x.com/SiliconValQuant';a.target='_blank';a.rel='me noopener';a.setAttribute('data-x','footer');
+ a.innerHTML='<img src="https://zxcapitalgroup.com/assets/x/avatar.jpg" alt="" width="44" height="44" loading="lazy"><span><small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.67l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg>'+Z.T('X（英文）','On X')+'</small><b>Silicon Valley Quant</b><em>'+Z.T('公开实盘，挑战 100 万美元','The $1M Challenge, in public')+'<br>@SiliconValQuant</em></span>';f.appendChild(a)})();
 /* A long passage or a table copied from the page carries its source along; short bits and form fields copy untouched. */
 document.addEventListener('copy',function(e){try{
  if(e.defaultPrevented||!e.clipboardData)return;
